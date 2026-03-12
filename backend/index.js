@@ -10,7 +10,7 @@ require('dotenv').config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Design schema for Book (as per exam requirements)
+// Design schema for Book 
 const bookSchema = new mongoose.Schema({
     title: { type: String, required: true },
     author: { type: String, required: true },
@@ -33,7 +33,7 @@ mongoose.connect(process.env.MONGO_URI)
 .then(() => console.log('MongoDB connected'))
 .catch(err => console.error('MongoDB connection error:', err));
 
-// POST /books - Add a new book
+// Add a new book
 app.post('/books', async (req, res) => {
     try {
         // Set availableCopies = totalCopies if not provided
@@ -49,7 +49,7 @@ app.post('/books', async (req, res) => {
     } 
 });
 
-// GET /books - Get all book records
+//  Get all book records
 app.get('/books', async (req, res) => {
     try {
         const books = await Book.find();
@@ -59,7 +59,7 @@ app.get('/books', async (req, res) => {
     } 
 });
 
-// GET /books/:id - Get book by ID
+//  Get book by ID
 app.get('/books/:id', async (req, res) => {
     try {
         const book = await Book.findById(req.params.id);
@@ -72,7 +72,7 @@ app.get('/books/:id', async (req, res) => {
     }
 });
 
-// PUT /books/:id - Update book details
+//  Update book details
 app.put('/books/:id', async (req, res) => {
     try {
         const result = await Book.updateOne({ _id: req.params.id }, req.body);
@@ -85,7 +85,7 @@ app.put('/books/:id', async (req, res) => {
     }
 });
 
-// DELETE /books/:id - Delete book record
+//  Delete book record
 app.delete('/books/:id', async (req, res) => {
     try {
         const result = await Book.deleteOne({ _id: req.params.id });
@@ -98,26 +98,29 @@ app.delete('/books/:id', async (req, res) => {
     }
 });
 
-// GET /books/search?title=xyz - Search book by title (or author as per case study)
+// Search book by title (or author )
 app.get('/books/search', async (req, res) => {
     try {
         const { title, author } = req.query;
         const filter = {};
-        if (title) filter.title = { $regex: title, $options: 'i' };
-        if (author) filter.author = { $regex: author, $options: 'i' };
-        
+
+        // Fix: Use new RegExp instead of string for $regex (fixes common mongoose/Render errors)
+        if (title) filter.title = { $regex: new RegExp(title, 'i') };
+        if (author) filter.author = { $regex: new RegExp(author, 'i') };
+
         if (Object.keys(filter).length === 0) {
             return res.status(400).json({ error: 'Provide title or author for search' });
         }
-        
+
         const books = await Book.find(filter);
         res.status(200).json(books);
     } catch (err) {
-        res.status(500).json({ error: 'Internal server error' });
+        console.error('Search error:', err);  // Add this for Render logs
+        res.status(500).json({ error: 'Internal server error', details: err.message });
     }
 });
 
-// Error handling middleware (as required in exam)
+// Error handling middleware 
 app.use((err, req, res, next) => {
     console.error(err.stack);
     res.status(500).json({ error: 'Server Error' });
